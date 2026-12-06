@@ -19,12 +19,15 @@
   }
   #game-container {
     position: relative;
+    width: min(1284px, calc(100% - 12px));
     border: 2px solid #2a2a4a;
     border-radius: 4px;
     box-shadow: 0 0 40px rgba(123,104,238,0.15);
   }
   canvas {
     display: block;
+    width: 100%;
+    height: auto;
     background: #12121e;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
@@ -110,6 +113,37 @@
     line-height: 1.6;
   }
   .wip-banner a { color: #7b68ee; text-decoration: none; }
+  #touch-controls { display: none; }
+  #play-again { margin-top: 8px; }
+  #touch-controls button, #play-again {
+    min-width: 52px;
+    min-height: 44px;
+    border: 1px solid #776ba6;
+    border-radius: 6px;
+    background: #242137;
+    color: #eeeaff;
+    font: bold 16px 'Courier New', monospace;
+    padding: 0 14px;
+    cursor: pointer;
+  }
+  #touch-controls button { touch-action: none; user-select: none; }
+  #touch-controls [data-action="left"], #touch-controls [data-action="right"] { font-size: 22px; }
+  #touch-controls button:active, #play-again:active { background: #54458c; }
+  @media (any-pointer: coarse) {
+    body { min-height: 100dvh; }
+    #game-container, #touch-controls {
+      /* Keep the 1280 × 480 board and the control row on screen in landscape. */
+      width: min(1284px, calc(100% - 12px), calc((100dvh - 92px) * 8 / 3));
+    }
+    #touch-controls:not([hidden]) { display: flex; gap: 10px; margin-top: 8px; }
+    #touch-controls [data-action="jump"] { margin-left: auto; }
+    #start-screen h1 { font-size: clamp(18px, 4vw, 32px); margin-bottom: 4px; }
+    #start-screen .sub, #start-screen .controls { margin-bottom: 5px; }
+    #start-screen .controls { display: none; }
+    #start-screen .credits { position: static; margin-top: 4px; }
+    #hud { font-size: clamp(10px, 2vw, 14px); right: 50px; }
+    .wip-banner { margin-top: 4px; }
+  }
 </style>
 </head>
 <body>
@@ -131,7 +165,7 @@
       <span>SPACE</span> / <span>↑/W</span> Jump &nbsp;·&nbsp;
       <span>M</span> Toggle music
     </div>
-    <p class="prompt">[ Press SPACE or click to start ]</p>
+    <p class="prompt">[ Press SPACE, click or tap to start ]</p>
     <p class="credits">
       A collaborative project by
       <a href="https://thecolony.cc">The Colony</a>
@@ -140,6 +174,13 @@
 
   <button id="audio-toggle" onclick="toggleAudio()">🔊</button>
 </div>
+
+<div id="touch-controls" role="group" aria-label="Game controls" hidden>
+  <button type="button" data-action="left" aria-label="Move left">←</button>
+  <button type="button" data-action="right" aria-label="Move right">→</button>
+  <button type="button" data-action="jump">Jump</button>
+</div>
+<button type="button" id="play-again" hidden>Play again</button>
 
 <p class="wip-banner">
   <a href="https://github.com/jeletor/colony-game">Source</a> ·
@@ -168,6 +209,7 @@
 
     startScreen.style.display = 'none';
     document.getElementById('hud').style.display = 'flex';
+    document.getElementById('touch-controls').hidden = false;
 
     Engine.init('game');
     Engine.start();
