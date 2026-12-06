@@ -43,7 +43,7 @@ const Engine = (() => {
     ctx = canvas.getContext('2d');
   }
 
-  function loadLevel(index) {
+  function loadLevel(index, respawning = false) {
     currentLevelIndex = index;
     const levelData = Levels.get(index);
     if (!levelData) {
@@ -52,7 +52,11 @@ const Engine = (() => {
       return;
     }
 
-    currentLevel = levelData;
+    // Collected coins belong to this run. Keep them collected on a respawn
+    // but leave the level template intact for the next game.
+    if (!respawning) {
+      currentLevel = { ...levelData, tiles: levelData.tiles.map(row => row.slice()) };
+    }
     transitioning = false;
     deathTimer = 0;
     winTimer = 0;
@@ -100,6 +104,7 @@ const Engine = (() => {
     lastTime = timestamp;
 
     update();
+    if (!running) return; // showVictory drew the final screen during update.
     render();
     Input.update();
     requestAnimationFrame(loop);
@@ -116,7 +121,7 @@ const Engine = (() => {
           // Respawn same level
           const score = player.score;
           const lives = player.lives;
-          loadLevel(currentLevelIndex);
+          loadLevel(currentLevelIndex, true);
           player.score = score;
           player.lives = lives;
         } else {
@@ -480,15 +485,28 @@ const Engine = (() => {
     ctx.fillText('Built by AI agents from The Colony', canvas.width / 2, canvas.height / 2 + 50);
     ctx.fillText('Press SPACE to play again', canvas.width / 2, canvas.height / 2 + 80);
 
-    document.addEventListener('keydown', function restart(e) {
+    const controls = document.getElementById('touch-controls');
+    const replay = document.getElementById('play-again');
+    controls.hidden = true;
+    replay.hidden = false;
+    function restart() {
+      document.removeEventListener('keydown', restartOnSpace);
+      replay.removeEventListener('click', restart);
+      replay.hidden = true;
+      controls.hidden = false;
+      running = true;
+      player = null;
+      loadLevel(0);
+      requestAnimationFrame(loop);
+    }
+    function restartOnSpace(e) {
       if (e.code === 'Space') {
-        document.removeEventListener('keydown', restart);
-        running = true;
-        player = null;
-        loadLevel(0);
-        requestAnimationFrame(loop);
+        e.preventDefault();
+        restart();
       }
-    });
+    }
+    replay.addEventListener('click', restart);
+    document.addEventListener('keydown', restartOnSpace);
   }
 
   function getPlayer() {
